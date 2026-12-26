@@ -1,0 +1,61 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-15-intel, target: x86_64-apple-darwin }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build release without local source paths
+        run: |
+          RUSTFLAGS="--remap-path-prefix=$HOME=home --remap-path-prefix=$PWD=." \
+            cargo build --release --locked --target ${{ matrix.target }}
+          if LC_ALL=C grep -aFq "$HOME/" "target/${{ matrix.target }}/release/skid"; then
+            echo "Found a home directory path in the release binary" >&2
+            exit 1
+          fi
+      - name: Package
+        run: |
+          name="skid-${GITHUB_REF_NAME}-${{ matrix.target }}"
+          mkdir "$name"
+          cp -R "target/${{ matrix.target }}/release/skid" README.md CHANGELOG.md docs LICENSE-MIT LICENSE-APACHE "$name"/
+          tar czf "$name.tar.gz" "$name"
+          shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: skid-${{ matrix.target }}
+          path: skid-*.tar.gz*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: skid-*
+          merge-multiple: true
+      - run: shasum -a 256 -c skid-*.tar.gz.sha256
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: skid-*.tar.gz*
+          fail_on_unmatched_files: true
+          generate_release_notes: true
