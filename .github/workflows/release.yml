@@ -26,15 +26,22 @@ jobs:
         run: |
           RUSTFLAGS="--remap-path-prefix=$HOME=home --remap-path-prefix=$PWD=." \
             cargo build --release --locked --target ${{ matrix.target }}
-          if LC_ALL=C grep -aFq "$HOME/" "target/${{ matrix.target }}/release/skid"; then
-            echo "Found a home directory path in the release binary" >&2
-            exit 1
-          fi
-      - name: Package
+      - name: Package and verify zero path leaks
         run: |
           name="skid-${GITHUB_REF_NAME}-${{ matrix.target }}"
           mkdir "$name"
-          cp -R "target/${{ matrix.target }}/release/skid" README.md CHANGELOG.md docs LICENSE-MIT LICENSE-APACHE "$name"/
+          cp -R "target/${{ matrix.target }}/release/skid" README.md CHANGELOG.md PLAN.md docs LICENSE-MIT LICENSE-APACHE THIRD-PARTY-NOTICES.txt "$name"/
+          for needle in "$HOME/" "$PWD" "${CARGO_HOME:-$HOME/.cargo}/registry/src/"; do
+            rc=0
+            LC_ALL=C grep -aFrq -- "$needle" "$name" || rc=$?
+            if [ "$rc" -eq 0 ]; then
+              echo "Found local path in staged archive: $needle" >&2
+              exit 1
+            elif [ "$rc" -ne 1 ]; then
+              echo "Path-leak scan errored (exit $rc)" >&2
+              exit 1
+            fi
+          done
           tar czf "$name.tar.gz" "$name"
           shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256"
       - uses: actions/upload-artifact@v7
