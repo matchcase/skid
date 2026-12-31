@@ -1,21 +1,20 @@
 # skid spec v1: the spec file & payload model
 
-Status: design-final (stateless revision) · Normative for `skid` v1 ·
-See also the [architecture](architecture.md) and [design goals](../PLAN.md).
+Normative specification for `skid` v1. See also the [architecture](architecture.md).
 
 ---
 
 ## 1. Design commitments (read this first)
 
-The design commits only to what was observed, and to the *weakest* run-model: skid is a
-pure function with no caller contract (Bennett, "The Optimal Choice of Hypothesis Is
-the Weakest, Not the Shortest", arXiv:2301.12987).
+The design commits only to observed requirements and keeps no caller contract:
+`skid sync` reconciles managed files with the pinned specification and preserves
+unrelated entries, without prompts, TTY checks, or derived-dir locks.
 
 | Observed | Committed |
 |---|---|
 | Skills are content an LLM reads; they rarely change and never "break at runtime" | **content class**: SHA-pinned, placed by sync, drift-checked by status |
 | MCP servers are processes agents launch; `npx -y` latest is roulette | **service class**: version-pinned, declared into config files |
-| Agent config lives in ~8 dirs, 5 formats, no owner (survey) | **one spec file** + per-agent placement facts (adapters) |
+| Agent configuration spans multiple directories and formats with no unified owner | **one spec file** + per-agent placement facts (adapters) |
 | The spec is the mutable input | **checkpointed generations**: every state-changing mutation snapshots the spec; `skid undo` restores the previous one and re-syncs (spec checkpoints, not a derived-dir store) |
 | Claude Code stores user-scoped MCP servers in `~/.claude.json` alongside its own state | **non-destructive `mcpServers` merge**: merge only skid-managed entries under `"mcpServers"`, preserving unrelated top-level keys and unmanaged servers; tracked via a service marker so `rm`/`undo` clean up only skid-managed entries |
 | Credentials appear as env-var references (`api_key_env`, `bearer_token_env_var`) | **env-var indirection only**; secrets never in spec |
@@ -27,12 +26,12 @@ derived-dir generations, lockfile, dependency resolver, hooks/trust tiers, gener
 settings-file wiring, secrets files, sandbox, daemon, `url:` content sources, registry,
 prompts, derived-dir locks. (Spec-input checkpoints for `skid undo`/`skid generations`,
 an exclusive flock on `.skid.lock` for spec read-modify-write, and non-destructive
-`mcpServers` merging into `~/.claude.json` ARE part of v1.)
+`mcpServers` merging into `~/.claude.json` are part of v1.)
 
-**The one rule (PLAN.md §6): skid is for everyone. No persona-specific machinery in
-any direction.** A feature whose justification names a class of user (hobbyist, org,
-agent, human) is rejected. The org-monorepo example (teams, PR review, CI, and machines
-consuming a revision) must work with zero org-specific machinery; it does.
+**Keep the model uniform across callers.** Avoid persona-specific machinery
+(special modes for hobbyists, orgs, agents, or humans). Team repositories
+consuming a committed spec should work with the same commands and files as a
+single-user setup.
 
 ## 2. Terminology
 
@@ -157,8 +156,7 @@ one is moved aside into `*.skid-bak-*`. The sweep is dot-anchored and shape-chec
 Adapters are **facts, not machinery**: a table of (agent, kind) → placement dirs, plus
 the agent's config-file format for services. Adding an agent or kind is a table row +
 tests. Placement is **copy mode everywhere**: agent dirs are derived build artifacts, so
-duplication among agents is harmless (the disease was unmanaged duplication; the cure is
-regeneration, not deduplication).
+copies stay consistent because sync regenerates them.
 
 | agent | content placement | service declaration file | notes |
 |---|---|---|---|
@@ -232,10 +230,11 @@ never-managed user files are left alone. Overlapping placement dirs across agent
   on the unit once upstream is fixed, or a manual spec edit.
 - Downgrade = same path; nothing special.
 
-## 9. sync: the pure function
+## 9. sync: reconciliation
 
-`skid sync` converges agent dirs to the spec. It is the only machinery, and it has no
-caller contract: any number of callers (humans, agents, cron, CI, image builds) may run it
+`skid sync` reconciles managed agent directories and service configs with the
+pinned spec while preserving unrelated entries. It has no caller contract: any
+number of callers (humans, agents, cron, CI, image builds) may run it
 concurrently; interleaved syncs converge (every overwrite is backup-then-replace, copies are
 verified before atomic renames, and a crash mid-sync is recovered by simply running
 sync again).
@@ -266,7 +265,7 @@ read-only counterpart: presence and local comparison, touching no network by def
 
 ## 10. Supply-chain note (read before installing from a source)
 
-skid never executes spec content and never prompts for trust. But installing a
+skid never executes spec content and never prompts for trust. But installing an
 entry makes the **agent** act on it: a content unit (skill) is *read* as
 `SKILL.md`, and a service (`npx:`/`uvx:`/`command:`) is *launched* by the agent. So
 the risk is at the agent layer, exactly as if you ran the source's code. skid's

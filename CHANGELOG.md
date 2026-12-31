@@ -4,17 +4,16 @@ Notable changes to skid, newest first. Versions follow [semver](https://semver.o
 
 ## v0.1.0
 
-The first complete cut of skid: a deliberately minimal, stateless environment
-manager for AI coding agents. One spec file, one pure function, eight commands.
+First release.
 
 ### Added
 
 - **The spec** (`skid.toml`): one declarative file describing an agent environment
   (`[env] agents`, `[[content]]` units, and `[[service]]` entries), with pins recorded
   **inline** (git revision, `path:` content hash, service version). No lockfile.
-- **`sync`**: the pure function `(spec, sources) → agent dirs`. Stateless for the
-  derived dirs: no store, no daemon, no prompts. Idempotent and concurrent-safe;
-  interleaved syncs converge.
+- **`sync`**: reconciles managed agent directories and service declarations with the
+  pinned spec, preserving unrelated entries. No derived-dir store, daemon, or prompts;
+  idempotent and concurrent-safe.
 - **Commands**: `init`, `add`, `rm`, `update`, `sync`, `status`, plus `undo` and
   `generations` (spec checkpoints).
 - **Kinds**: `skill` (directory trees), `subagent` and `command` (single `.md` files,
@@ -53,11 +52,6 @@ manager for AI coding agents. One spec file, one pure function, eight commands.
 - **Adversarial-input coverage**: a deterministic fuzz harness (fixed corpus +
   seeded mutation generator) asserts the spec parser (a trust boundary, since a spec
   arrives from a repo or PR) always fails cleanly: never a panic, never a bad exit.
-
-### Changed
-
-- Switched skid from `GPL-3.0-or-later` to `MIT OR Apache-2.0`. Users can
-  choose the [MIT License](LICENSE-MIT) or the [Apache License 2.0](LICENSE-APACHE).
 
 ### Notes
 

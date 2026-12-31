@@ -24,7 +24,7 @@ build:
 	cargo build --release
 
 install:
-	cargo install --path .
+	cargo install --path . --locked
 
 fmt:
 	cargo fmt

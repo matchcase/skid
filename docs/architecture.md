@@ -1,28 +1,28 @@
-# skid architecture v1 (Rust)
+# skid architecture (v1, Rust)
 
-Status: design-final (stateless revision) · Companion to the [spec](spec.md) and
-[design goals](../PLAN.md). One crate, one pure function, eight commands.
+Companion to the [spec](spec.md). One crate, declarative reconciliation, eight commands.
 
 ---
 
 ## 1. Principles
 
-1. **skid is a pure function with no caller contract** (spec.md §1, §9): `sync : (spec,
-   sources) → agent dirs`. Stateless for derived dirs, idempotent, deterministic,
-   prompt-free, concurrent-safe. It does not know, care, or behave differently based on
-   who invokes it: humans, agents, cron, CI, and machines are interchangeable.
+1. **Reconciliation with no caller contract** (spec.md §1, §9): `skid sync`
+   reconciles managed agent directories and service declarations with the pinned
+   spec while preserving unrelated entries. It keeps no derived-dir store,
+   prompts, or derived-dir locks; markers, backup-before-replace, and
+   hash-verified atomic renames make concurrent runs idempotent and
+   deterministic for humans, agents, cron, and CI alike.
 2. **Spec checkpoints for undo (and VCS-friendly).** Every state-changing spec mutation
    appends a snapshot under `SKID_HOME/checkpoints/`; `skid undo` restores the previous
    generation and re-syncs (`skid generations` lists them). Because `skid.toml` is a plain
    text file, reverting it in git and running `skid sync` works identically.
-3. **Agent dirs are derived.** Placement dirs are converged to the spec (`.skid` markers
+3. **Agent dirs are derived.** Placement dirs are reconciled with the spec (`.skid` markers
    scope removals so user files are untouched); `~/.claude.json` merges only skid-managed
    `mcpServers` entries while preserving unrelated top-level keys and unmanaged servers.
    Nothing is destroyed: every replacement or removal is preceded by `*.skid-bak-*`.
 4. **Two payload classes** (content vs services): one rule per class, no exceptions.
-5. **No machinery for unobserved problems, and no persona-specific machinery in any
-   direction** (PLAN.md §6): a feature whose justification names a class of user is
-   rejected.
+5. **No persona-specific machinery** (spec.md §1): keep one mechanism for all
+   callers instead of special-casing user categories.
 
 ## 2. Workspace (one crate)
 
@@ -34,7 +34,7 @@ skid/
 │   ├── spec.rs            # skid.toml types, parse, validation, atomic writes
 │   ├── checkpoint.rs      # spec-input generations (skid undo / skid generations)
 │   ├── fetch.rs           # git (CLI) checkout of pinned SHA; path: copy + hash; npm view
-│   ├── engine.rs          # sync: the pure function (trees → placements → configs) + SpecLock
+│   ├── engine.rs          # sync reconciliation (trees → placements → configs) + SpecLock
 │   ├── adapters.rs        # placement facts + non-destructive service-config merging
 │   ├── status.rs          # presence + local compare + backups (+ opt-in --verify-services)
 │   └── errors.rs          # error enum → stable codes
@@ -82,7 +82,7 @@ pub struct Adapter {
   exclusion line commented out; may need `[skills] paths`), `generic`
   (`SKID_GENERIC_DIRS`). Placements are keyed by kind with a `Tree`/`File` mode
   (file-units land at `dir/<name>.md`). Adding an agent or kind = a row here + tests.
-- Service-declaration merging is a pure function
+- Service-declaration merging maps
   `(existing_bytes, desired_services, previously_managed, env, shape) → MergedServiceConfig`;
   `${VAR}` expansion at sync time from the process environment; unset → `UnsetVar`;
   unrelated top-level keys and unmanaged servers are preserved verbatim.
@@ -195,20 +195,7 @@ consults npm for pinned `npx:` services; the default stays offline):
     by status; nothing ever deleted without a backup.
 - CI: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`.
 
-## 9. Milestones
-
-| # | Task | Exit criterion |
-|---|---|---|
-| 1 | Crate skeleton, CI | green; fmt/clippy enforced |
-| 2 | `spec.rs` + `fetch.rs` (types, validation, git/path/npm primitives, hash policy) | fixtures parse; hash policy tests green |
-| 3 | `engine.rs`: sync (trees → placements → configs; cache; backups; Plan/Execute) | round-trip + idempotency + backup + dry-run-plan tests green |
-| 4 | `status.rs` + CLI wiring (eight commands, exit codes, `--json`) | drift/undone tests green; every command exercised |
-| 5 | Integration suite + docs | §8 suite green; docs match implementation |
-
-No further phases are planned. More agents and kinds are table rows, added only when
-observed.
-
-## 10. Risks
+## 9. Risks
 
 | Risk | Mitigation |
 |---|---|

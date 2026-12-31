@@ -30,7 +30,7 @@ jobs:
         run: |
           name="skid-${GITHUB_REF_NAME}-${{ matrix.target }}"
           mkdir "$name"
-          cp -R "target/${{ matrix.target }}/release/skid" README.md CHANGELOG.md PLAN.md docs LICENSE-MIT LICENSE-APACHE THIRD-PARTY-NOTICES.txt "$name"/
+          cp -R "target/${{ matrix.target }}/release/skid" README.md CHANGELOG.md docs LICENSE-MIT LICENSE-APACHE THIRD-PARTY-NOTICES.txt "$name"/
           for needle in "$HOME/" "$PWD" "${CARGO_HOME:-$HOME/.cargo}/registry/src/"; do
             rc=0
             LC_ALL=C grep -aFrq -- "$needle" "$name" || rc=$?
