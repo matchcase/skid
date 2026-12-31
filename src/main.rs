@@ -1,4 +1,4 @@
-//! skid — a minimal environment manager for AI coding agents.
+//! skid: a minimal environment manager for AI coding agents.
 //! One spec, one pure function, eight commands (arch §6).
 
 use anyhow::Result;

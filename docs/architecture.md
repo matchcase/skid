@@ -1,4 +1,4 @@
-# skid architecture v1 — Rust
+# skid architecture v1 (Rust)
 
 Status: design-final (stateless revision) · Companion to the [spec](spec.md) and
 [design goals](../PLAN.md). One crate, one pure function, eight commands.
@@ -10,7 +10,7 @@ Status: design-final (stateless revision) · Companion to the [spec](spec.md) an
 1. **skid is a pure function with no caller contract** (spec.md §1, §9): `sync : (spec,
    sources) → agent dirs`. Stateless for derived dirs, idempotent, deterministic,
    prompt-free, concurrent-safe. It does not know, care, or behave differently based on
-   who invokes it — humans, agents, cron, CI, machines are interchangeable.
+   who invokes it: humans, agents, cron, CI, and machines are interchangeable.
 2. **Spec checkpoints for undo (and VCS-friendly).** Every state-changing spec mutation
    appends a snapshot under `SKID_HOME/checkpoints/`; `skid undo` restores the previous
    generation and re-syncs (`skid generations` lists them). Because `skid.toml` is a plain
@@ -19,12 +19,12 @@ Status: design-final (stateless revision) · Companion to the [spec](spec.md) an
    scope removals so user files are untouched); `~/.claude.json` merges only skid-managed
    `mcpServers` entries while preserving unrelated top-level keys and unmanaged servers.
    Nothing is destroyed: every replacement or removal is preceded by `*.skid-bak-*`.
-4. **Two payload classes** (content vs services) — one rule per class, no exceptions.
+4. **Two payload classes** (content vs services): one rule per class, no exceptions.
 5. **No machinery for unobserved problems, and no persona-specific machinery in any
    direction** (PLAN.md §6): a feature whose justification names a class of user is
    rejected.
 
-## 2. Workspace — one crate
+## 2. Workspace (one crate)
 
 ```
 skid/
@@ -44,7 +44,7 @@ skid/
 Dependencies: `clap`, `serde`, `toml`, `serde_json`, `sha2`/`hex`, `anyhow`/`thiserror`,
 `dirs`, `fs-err`, `fs2` (exclusive flock on `.skid.lock` for spec read-modify-write),
 `libc` (Unix target only, for portable `kill(pid, 0)` liveness checks), `tempfile`. No
-async, no HTTP, no git library — the `git` CLI is the fetch primitive, `npm view` the
+async, no HTTP, no git library: the `git` CLI is the fetch primitive, and `npm view` is the
 version primitive.
 
 ## 3. Data model
@@ -58,12 +58,12 @@ pub enum ContentSource { Github{..}, Git{url, subdir}, Path(PathBuf) }
 pub enum ServiceSource { Npx{pkg}, Uvx{pkg}, Command{bin}, Url(String) }
 ```
 
-The spec (`skid.toml`) is the single source of truth — no lockfile (pins are inline) and
+The spec (`skid.toml`) is the single source of truth: no lockfile (pins are inline) and
 no derived-dir store or manifest. `SKID_HOME/checkpoints/` keeps linear snapshots of
 `skid.toml` for `skid undo`/`skid generations`, and `SKID_HOME/markers/` tracks managed
 service names in shared config files like `~/.claude.json`.
 
-## 4. Adapters — facts, not code
+## 4. Adapters: facts, not code
 
 ```rust
 pub struct Adapter {
@@ -73,12 +73,12 @@ pub struct Adapter {
 }
 ```
 
-- Placement dirs are per-agent facts (spec.md §6); copy mode everywhere — agent dirs are
-  derived, duplication is harmless. Duplicate targets across agents are a parse error.
+- Placement dirs are per-agent facts (spec.md §6); copy mode everywhere, since agent dirs are
+  derived and duplication is harmless. Duplicate targets across agents are a parse error.
 - v1 facts table: `claude-code` (`skill` tree → `~/.claude/skills`, `subagent`/`command`
   files → `~/.claude/agents` and `~/.claude/commands`, + `~/.claude.json` `"mcpServers"`
-  non-destructive merge), `opencode`/`codex`/`reasonix` (`skill` only — reasonix:
-  `~/.agents/skills`, a convention root per its own config docs — scanned by default,
+  non-destructive merge), `opencode`/`codex`/`reasonix` (`skill` only; reasonix uses
+  `~/.agents/skills`, a convention root per its own config docs, scanned by default with the
   exclusion line commented out; may need `[skills] paths`), `generic`
   (`SKID_GENERIC_DIRS`). Placements are keyed by kind with a `Tree`/`File` mode
   (file-units land at `dir/<name>.md`). Adding an agent or kind = a row here + tests.
@@ -89,7 +89,7 @@ pub struct Adapter {
 - Adding an agent = a row in the facts table + golden tests. No adapter interface,
   because there is no adapter behavior.
 
-## 5. The engine — `sync` (the only machinery)
+## 5. The engine: `sync` (the only machinery)
 
 ```
 sync(spec, home):
@@ -100,7 +100,7 @@ sync(spec, home):
       target = pl.dir/<entry>
       if target exists and hash_unit(target) == hash_unit(tree): record in .skid marker; continue
       if plan: report "would sync"; continue
-      create dir; if target exists (and still differs — re-checked): rename → target.skid-bak-<pid>-<ts>
+      create dir; if target exists (and still differs on re-check): rename → target.skid-bak-<pid>-<ts>
       copy unit → target.skid-new-<pid>-<ts> (file by content, tree by dir);
       hash-verify the copy; rename → target; record in .skid marker
       (a lost rename race accepts the winner's tree when it hash-matches, else fails)
@@ -128,10 +128,10 @@ sync(spec, home):
   skid's own namespace (and prefix-scoped for shared parents like `$HOME`) and only
   sweeps entries whose owning pid is dead (Unix `kill(pid, 0)`; age fallback elsewhere).
 - **The cache is derived**: deleting it only costs a refetch. `path:` sources never
-  touch the cache — they are always copied fresh from source, which makes drift against
+  touch the cache; they are always copied fresh from source, which makes drift against
   the source visible to `status` for free.
 - `add`/`rm`/`update` = lock spec → edit spec (record pins) → checkpoint → `sync`.
-  `--dry-run` (Plan mode) reports every action — including stale-staging sweeps — without
+  `--dry-run` (Plan mode) reports every action, including stale-staging sweeps, without
   performing it; `Execute` performs them.
 
 ## 6. Commands
@@ -152,10 +152,10 @@ Global: `--dry-run`, `--verbose`, `--json`, `SKID_HOME`, `SKID_SPEC`.
 Exit codes: 0 ok · 1 error · 2 usage · 3 drift (`status`, scriptable).
 
 `status` checks, per agent (no network **unless `--verify-services`** is passed, which
-consults npm for pinned `npx:` services — the default stays offline):
+consults npm for pinned `npx:` services; the default stays offline):
 - **agent dirs**: missing → `not installed`.
 - **content**: placement entry missing → `missing`; else compare `hash_unit(target)`
-  against the local reference — the `path:` source, or the cache for git units (no
+  against the local reference: the `path:` source, or the cache for git units (no
   cache, or a cache failing the pin+content-hash integrity check → presence-only
   `ok`, note "no local reference"). Differing → `drift`. A corrupt cache is never
   used as the reference (it would false-flag a healthy placement or hide a real one).
@@ -173,7 +173,7 @@ consults npm for pinned `npx:` services — the default stays offline):
 ## 7. Errors
 
 `SpecInvalid`, `DuplicatePlacement`, `UnrecordedPin`, `FetchFailed`, `UnsetVar`,
-`NoSpec`, `NoSuchEntry` — each with a stable code used by `status` output.
+`NoSpec`, `NoSuchEntry`, each with a stable code used by `status` output.
 
 ## 8. Testing strategy
 

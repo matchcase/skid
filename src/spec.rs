@@ -52,7 +52,7 @@ pub struct Service {
     /// recorded pin; moves only via `skid update`
     #[serde(default)]
     pub version: Option<String>,
-    /// "${VAR}" references only — expanded at materialize from the process env
+    /// "${VAR}" references only, expanded at materialize from the process env
     #[serde(default)]
     pub env: BTreeMap<String, String>,
     #[serde(default)]
@@ -280,7 +280,7 @@ fn validate_name(name: &str) -> Result<()> {
     Ok(())
 }
 
-/// Service names also allow `.` and `_` — `npx:` packages and `command:` bins
+/// Service names also allow `.` and `_`, since `npx:` packages and `command:` bins
 /// commonly carry them (validate_name is too strict for the service class).
 fn validate_service_name(name: &str) -> Result<()> {
     let ok = !name.is_empty()
@@ -357,7 +357,7 @@ pub fn save(spec: &Spec, path: &Path) -> Result<()> {
 }
 
 /// subdir components must be relative, non-empty, and never `.` or `..` (path
-/// traversal guard — the subdir is joined onto a dest path we own).
+/// traversal guard, since the subdir is joined onto a dest path we own).
 fn valid_subdir(sub: &str) -> bool {
     !sub.is_empty()
         && !sub.starts_with('/')

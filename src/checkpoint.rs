@@ -1,11 +1,11 @@
-//! Spec checkpoints — the nix/guix "generations" model, scoped to the one file
+//! Spec checkpoints: the nix/guix "generations" model, scoped to the one file
 //! that is actually the input (`skid.toml`). Every successful mutation that
 //! changes the spec appends a snapshot; `skid undo` restores the previous one.
 //!
 //! This is NOT the heavy store/generation machinery we deliberately cut: it
 //! snapshots the spec document itself (the mutable input), not the derived agent
 //! dirs. `sync` stays a pure function; this is simply undo history for the input,
-//! self-contained under `SKID_HOME/checkpoints/` — no host-git coupling, no daemon.
+//! self-contained under `SKID_HOME/checkpoints/` (no host-git coupling, no daemon).
 
 use anyhow::{Context, Result};
 use std::fs;
@@ -70,7 +70,7 @@ fn list_gen_files(dir: &Path) -> Result<Vec<(u64, PathBuf)>> {
     Ok(out)
 }
 
-/// Remove any generation numbered above `head` — a linear history: `undo` steps
+/// Remove any generation numbered above `head` for a linear history: `undo` steps
 /// the head back, and a subsequent mutation continues from there rather than
 /// forking.
 fn truncate_future(dir: &Path, head: u64) -> Result<()> {

@@ -43,7 +43,7 @@ pub enum McpShape {
 #[derive(Clone, Debug)]
 pub struct Adapter {
     pub id: String,
-    /// Per-kind placement dirs (copy mode everywhere — agent dirs are derived).
+    /// Per-kind placement dirs (copy mode everywhere; agent dirs are derived).
     /// A unit whose kind has no entry for this agent is not placed (reported).
     pub placements: BTreeMap<String, Vec<Placement>>,
     /// Absolute target path of the service-declaration file + shape.
@@ -80,7 +80,7 @@ pub fn adapters() -> Vec<Adapter> {
                 ),
                 (
                     // slash commands: name-keyed `.md` files, auto-discovered by the
-                    // agent from this dir — the same shape as subagent, so no
+                    // agent from this dir; the same shape as subagent, so no
                     // settings wiring is needed for it to take effect
                     "command".into(),
                     vec![Placement {
@@ -101,7 +101,7 @@ pub fn adapters() -> Vec<Adapter> {
                 "skill".into(),
                 tree(vec![home.join(".config").join("opencode").join("skills")]),
             )]),
-            // opencode.json holds user model/config — not claimable whole-file in v1;
+            // opencode.json holds user model/config, so it is not claimable whole-file in v1;
             // service declarations are deferred until a native separate file exists
             service_file: None,
         });
@@ -111,7 +111,7 @@ pub fn adapters() -> Vec<Adapter> {
                 "skill".into(),
                 tree(vec![home.join(".codex").join("skills")]),
             )]),
-            // codex declares MCP servers in config.toml / project files — no claimable
+            // codex declares MCP servers in config.toml / project files, so there is no claimable
             // user-level whole-file slot in v1; service declarations deferred
             service_file: None,
         });
@@ -123,7 +123,7 @@ pub fn adapters() -> Vec<Adapter> {
             )]),
             // reasonix's own config.toml names ~/.agents/skills as a convention
             // root (the shipped `excluded_paths` line that would hide it is
-            // commented out, so it is scanned by default) — evidence is a config
+            // commented out, so it is scanned by default); evidence is a config
             // comment, not an API guarantee. config.toml itself is user-owned
             // (providers, secrets) and is never claimed; services deferred.
             service_file: None,
@@ -187,7 +187,7 @@ pub fn validate_placements(spec: &Spec, ads: &[Adapter]) -> Result<()> {
 }
 
 /// Expand `${VAR}` references from the process environment (spec.md §7). An unset
-/// variable is an error — sync fails naming it.
+/// variable is an error, and sync fails naming it.
 pub fn expand_var(v: &str, env: &BTreeMap<String, String>) -> Result<String> {
     let mut s = v.to_string();
     let mut guard = 0;
@@ -265,7 +265,7 @@ pub struct MergedServiceConfig {
 /// - Entries inside `"mcpServers"` that are neither in `services` nor in
 ///   `previously_managed` (user-managed servers) are preserved verbatim.
 /// - Only entries in `previously_managed` that are no longer in `services` are removed.
-/// - Corrupt or non-object existing JSON is an error — never silently overwritten.
+/// - Corrupt or non-object existing JSON is an error and is never silently overwritten.
 pub fn merge_service_config(
     existing: Option<&[u8]>,
     services: &[&Service],

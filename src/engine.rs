@@ -113,16 +113,16 @@ pub fn sync(spec: &Spec, p: &EnvPaths, mode: SyncMode) -> Result<SyncReport> {
     // A kind no adapter anywhere can place is a typo, not a configuration. Reject it
     // HERE, before any mutation: otherwise the unit contributes nothing to the
     // removal pass's "wanted" set, so its existing placement looks stale and gets
-    // swept — i.e. a one-character typo would delete a working skill and still exit 0.
+    // swept; i.e., a one-character typo would delete a working skill and still exit 0.
     // (A kind that IS known but unsupported by a *particular* agent stays a per-agent
-    // report — that is a legitimate limitation, not a typo.)
+    // report, since that is a legitimate limitation, not a typo.)
     let known_kinds = adapters::known_kinds(&ads);
     if !known_kinds.is_empty() {
         for unit in &spec.content {
             if !known_kinds.contains(&unit.kind) {
                 let valid = known_kinds.iter().cloned().collect::<Vec<_>>().join(", ");
                 bail!(
-                    "unit {} has unknown kind {:?} — valid kinds: {valid} (fix `kind` in the spec; nothing was changed)",
+                    "unit {} has unknown kind {:?}; valid kinds: {valid} (fix `kind` in the spec; nothing was changed)",
                     unit.name,
                     unit.kind
                 );
@@ -134,7 +134,7 @@ pub fn sync(spec: &Spec, p: &EnvPaths, mode: SyncMode) -> Result<SyncReport> {
     // marker bookkeeping: per placement dir, names we placed (spec.md §6)
     let mut markers: BTreeMap<PathBuf, DirMarker> = BTreeMap::new();
 
-    // sweep stale half-written copies left by crashed/interrupted syncs — they are
+    // sweep stale half-written copies left by crashed/interrupted syncs; they are
     // skid's own derived garbage ("rerun converges" includes cleaning up after itself).
     // Report (and in Plan mode, only report) so a preview is faithful to a real run.
     {
@@ -195,7 +195,7 @@ pub fn sync(spec: &Spec, p: &EnvPaths, mode: SyncMode) -> Result<SyncReport> {
                             return Err(SkidError::FetchFailed {
                                 src: unit.source.clone(),
                                 detail: format!(
-                                    "source changed since the pin was recorded — run `skid update {}`",
+                                    "source changed since the pin was recorded; run `skid update {}`",
                                     unit.name
                                 ),
                             }
@@ -230,12 +230,12 @@ pub fn sync(spec: &Spec, p: &EnvPaths, mode: SyncMode) -> Result<SyncReport> {
             let Some(ad) = adapters::find(&ads, agent) else {
                 report
                     .actions
-                    .push(format!("{agent}: no adapter — {} not placed", unit.name));
+                    .push(format!("{agent}: no adapter; {} not placed", unit.name));
                 continue;
             };
             let Some(placements) = ad.placements.get(&unit.kind) else {
                 report.actions.push(format!(
-                    "{agent}: no placement for kind {} — {} not placed",
+                    "{agent}: no placement for kind {}; {} not placed",
                     unit.kind, unit.name
                 ));
                 continue;
@@ -244,7 +244,7 @@ pub fn sync(spec: &Spec, p: &EnvPaths, mode: SyncMode) -> Result<SyncReport> {
                 let want_file = pl.mode == adapters::Mode::File;
                 if want_file != is_file {
                     bail!(
-                        "unit {} (kind {}) requires {} source, got {} — fix `kind` in the spec or use a {} source",
+                        "unit {} (kind {}) requires {} source, got {}; fix `kind` in the spec or use a {} source",
                         unit.name,
                         unit.kind,
                         if want_file { "a file" } else { "a directory" },
@@ -275,7 +275,7 @@ pub fn sync(spec: &Spec, p: &EnvPaths, mode: SyncMode) -> Result<SyncReport> {
                 fs_err::create_dir_all(&pl.dir)?;
                 if target.exists() {
                     // re-check: a concurrent sync may have converged the target
-                    // since our `same` check — never back up already-converged content
+                    // since our `same` check; never back up already-converged content
                     let converged = match (hash_unit(&target, is_file), hash_unit(&tree, is_file)) {
                         (Ok(a), Ok(b)) => a == b,
                         _ => false,
@@ -306,7 +306,7 @@ pub fn sync(spec: &Spec, p: &EnvPaths, mode: SyncMode) -> Result<SyncReport> {
                 if !verified {
                     remove_any(&tmp);
                     bail!(
-                        "copy of {} failed verification (concurrent modification?) — re-run `skid sync`",
+                        "copy of {} failed verification (concurrent modification?); re-run `skid sync`",
                         unit.name
                     );
                 }
@@ -316,7 +316,7 @@ pub fn sync(spec: &Spec, p: &EnvPaths, mode: SyncMode) -> Result<SyncReport> {
                         if e.kind() == std::io::ErrorKind::DirectoryNotEmpty
                             || e.kind() == std::io::ErrorKind::AlreadyExists =>
                     {
-                        // a concurrent sync placed the target first — accept it if
+                        // a concurrent sync placed the target first; accept it if
                         // it is the same verified tree, else fail loudly
                         remove_any(&tmp);
                         let converged =
@@ -326,7 +326,7 @@ pub fn sync(spec: &Spec, p: &EnvPaths, mode: SyncMode) -> Result<SyncReport> {
                             };
                         if !converged {
                             bail!(
-                                "target {} changed during sync — re-run `skid sync`",
+                                "target {} changed during sync; re-run `skid sync`",
                                 target.display()
                             );
                         }
@@ -347,8 +347,8 @@ pub fn sync(spec: &Spec, p: &EnvPaths, mode: SyncMode) -> Result<SyncReport> {
 
     // 3. removals: only entries skid itself placed (`.skid` marker), no longer in the
     // spec, are backed up and removed. Never-managed entries are left alone.
-    // The wanted set is per placement DIR — the union of entry names assigned to any
-    // adapter claiming that dir — so adapters sharing a dir never thrash each other.
+    // The wanted set is per placement DIR (the union of entry names assigned to any
+    // adapter claiming that dir), so adapters sharing a dir never thrash each other.
     let mut expected_by_dir: BTreeMap<PathBuf, Vec<String>> = BTreeMap::new();
     for unit in &spec.content {
         for agent in unit.agents_for(spec) {
@@ -404,7 +404,7 @@ pub fn sync(spec: &Spec, p: &EnvPaths, mode: SyncMode) -> Result<SyncReport> {
         }
     }
 
-    // 4. service declaration files — non-destructive merge of managed entries.
+    // 4. service declaration files: non-destructive merge of managed entries.
     // Iterates all adapters (not just agents still in the spec) so removing the
     // last service for an agent still cleans up its skid-managed entry while
     // leaving unrelated top-level keys and unmanaged servers untouched.
@@ -478,7 +478,7 @@ pub fn sync(spec: &Spec, p: &EnvPaths, mode: SyncMode) -> Result<SyncReport> {
         };
         if current_snap != orig_snap {
             bail!(
-                "{} changed concurrently during sync; refusing to overwrite — re-run `skid sync`",
+                "{} changed concurrently during sync, refusing to overwrite; re-run `skid sync`",
                 target.display()
             );
         }
@@ -507,7 +507,7 @@ pub fn sync(spec: &Spec, p: &EnvPaths, mode: SyncMode) -> Result<SyncReport> {
         if pre_rename_snap != orig_snap {
             let _ = std::fs::remove_file(&tmp);
             bail!(
-                "{} changed concurrently during sync; refusing to overwrite — re-run `skid sync`",
+                "{} changed concurrently during sync, refusing to overwrite; re-run `skid sync`",
                 target.display()
             );
         }
@@ -538,7 +538,7 @@ fn ensure_cached(
     // Reuse the cache only if the pin matches AND the content is intact. The pin
     // alone is not enough: a corrupt-but-pin-matching cache would otherwise
     // silently poison the agent's skill dir (verified end-to-end). So we store a
-    // content hash and verify it on every hit — same integrity model as `path:`.
+    // content hash and verify it on every hit (same integrity model as `path:`).
     if pin_file.exists()
         && fs_err::read_to_string(&pin_file).ok().as_deref() == Some(pin)
         && let Some(expected) = fs_err::read_to_string(&content_file).ok()
@@ -556,7 +556,7 @@ fn ensure_cached(
         detail: format!("{e:#}"),
     })?;
     if cache.exists() {
-        remove_any(&cache); // derived — safe to drop (may be a file for file-units)
+        remove_any(&cache); // derived, so safe to drop (may be a file for file-units)
     }
     fs_err::create_dir_all(p.home.join("cache"))?;
     fs_err::rename(&tmp, &cache)?;
@@ -582,7 +582,7 @@ pub fn init(p: &EnvPaths) -> Result<()> {
     crate::spec::save(&spec, &p.spec)?;
     crate::checkpoint::record(&p.home, &spec, &spec)?;
     eprintln!(
-        "wrote {} — edit [env].agents, add content/service entries, then run `skid sync`",
+        "wrote {}; edit [env].agents, add content/service entries, then run `skid sync`",
         p.spec.display()
     );
     Ok(())
@@ -663,7 +663,7 @@ pub fn add(
             let known = adapters::known_kinds(&ads_for_kinds());
             if !known.contains(k) {
                 let valid = known.iter().cloned().collect::<Vec<_>>().join(", ");
-                bail!("unknown kind {k:?} — valid kinds: {valid}");
+                bail!("unknown kind {k:?}; valid kinds: {valid}");
             }
             unit.kind = k.to_string();
         }
@@ -949,7 +949,7 @@ fn looks_like_service(s: &str) -> bool {
 
 fn derive_content_name(src: &ContentSource) -> Result<String> {
     let raw = match src {
-        // with a subdir, the unit is that subtree (or file) — name it after its
+        // with a subdir, the unit is that subtree (or file); name it after its
         // last component
         ContentSource::Github { repo, subdir, .. } => match subdir {
             Some(sub) => sub.rsplit('/').next().unwrap_or(sub).to_string(),
@@ -978,7 +978,7 @@ fn derive_content_name(src: &ContentSource) -> Result<String> {
             }
         }
     };
-    // a trailing .md on a git subdir names a file-unit — strip it before sanitizing
+    // a trailing .md on a git subdir names a file-unit; strip it before sanitizing
     let raw = raw.strip_suffix(".md").unwrap_or(&raw).to_lowercase();
     let name: String = raw
         .chars()
@@ -1005,7 +1005,7 @@ fn derive_service_name(src: &ServiceSource, raw: &str) -> Result<String> {
         ServiceSource::Command { bin } => bin.clone(),
         ServiceSource::Url(_) => {
             bail!(
-                "url: services need an explicit name — edit the spec directly (add a `name` field)"
+                "url: services need an explicit name; edit the spec directly (add a `name` field)"
             )
         }
     };
@@ -1049,7 +1049,7 @@ fn sweep_stale_tmp(
         {
             continue;
         }
-        // dot-anchored: only OUR staging namespace is ever swept — a placement
+        // dot-anchored: only OUR staging namespace is ever swept; a placement
         // named `skid-new` or a user file like `skid-newsletter.md` is untouched
         if !name.contains(".skid-new") {
             continue;
@@ -1065,7 +1065,7 @@ fn sweep_stale_tmp(
                 ));
                 continue;
             }
-            // NEVER delete — "nothing is destroyed without a backup" holds even for
+            // NEVER delete: "nothing is destroyed without a backup" holds even for
             // a user file that happens to match the staging shape. Rename the stale
             // entry aside into the `*.skid-bak-*` namespace; per-entry errors must
             // not fail the sync (the entry may already be gone under a race).
@@ -1080,8 +1080,8 @@ fn sweep_stale_tmp(
 
 /// Is a `*.skid-new-*` entry ours-and-stale? The name must carry our exact
 /// `<pid>-<ts>` shape (a user file like `notes.skid-new-2024.md` does not and is
-/// never touched), and the owning pid must be dead — on Unix via `kill(pid, 0)`;
-/// elsewhere liveness is unobservable, so abandoned-by-age is the fallback.
+/// never touched), and the owning pid must be dead (on Unix via `kill(pid, 0)`;
+/// elsewhere liveness is unobservable, so abandoned-by-age is the fallback).
 fn tmp_stale(name: &str, #[allow(unused_variables)] path: &Path) -> bool {
     let Some(pid) = tmp_pid(name) else {
         return false;
@@ -1120,7 +1120,7 @@ fn pid_alive(pid: u32) -> bool {
 /// "<entry>.skid-new-<pid>-<ts>" → the embedded pid. `rfind`: entry names never
 /// contain ".skid-new" (unit names are [a-z0-9-], file-units add only ".md"), so
 /// the LAST ".skid-new-" is always the separator. The `<ts>` suffix must be all
-/// digits — anything else is a user file, not ours.
+/// digits; anything else is a user file, not ours.
 fn tmp_pid(name: &str) -> Option<u32> {
     let start = name.rfind(".skid-new-")? + ".skid-new-".len();
     let rest = &name[start..];
@@ -1319,7 +1319,7 @@ mod tests {
         // ours: <entry>.skid-new-<pid>-<ts>
         assert_eq!(tmp_pid("rho.skid-new-99999999-123"), Some(99999999));
         assert_eq!(tmp_pid(".skid.skid-new-999-123"), Some(999)); // marker tmp
-        // not ours — user files merely containing skid-new must never be touched
+        // not ours: user files merely containing skid-new must never be touched
         assert_eq!(tmp_pid("notes.skid-new-2024.md"), None); // no <pid>-<ts> shape
         assert_eq!(tmp_pid("x.skid-new-123"), None); // missing ts
         assert_eq!(tmp_pid("x.skid-new-123-abc"), None); // ts not digits

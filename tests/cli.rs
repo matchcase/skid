@@ -73,7 +73,7 @@ impl TestEnv {
         String::from_utf8_lossy(&out.stdout).into_owned()
     }
 
-    /// Like skid_ok, but joins stdout+stderr — for asserting on PROGRESS text
+    /// Like skid_ok, but joins stdout+stderr for asserting on PROGRESS text
     /// (which is a diagnostic and now goes to stderr).
     fn skid_ok_combined(&self, args: &[&str]) -> String {
         let out = self.skid(args);
@@ -520,7 +520,7 @@ fn corrupt_git_cache_is_refetched_not_propagated() {
     std::fs::write(cache.join("SKILL.md"), "CORRUPTED CACHE CONTENT").unwrap();
 
     e.skid_ok(&["sync"]);
-    // the agent's skill dir must NOT contain the corrupted bytes — it was refetched
+    // the agent's skill dir must NOT contain the corrupted bytes; it was refetched
     let placed =
         std::fs::read_to_string(e.claude_skills().join("corrupt-repo").join("SKILL.md")).unwrap();
     assert!(
@@ -593,7 +593,7 @@ fn status_does_not_trust_a_corrupt_cache() {
     assert!(stdout.contains("drift"), "drift reported: {stdout}");
 }
 
-/// A hung fetch must fail fast (not wedge `add`/`sync`/`update`) — the timeout
+/// A hung fetch must fail fast (not wedge `add`/`sync`/`update`); the timeout
 /// is the "fails fast" promise made real.
 #[test]
 fn hung_remote_times_out_fast() {
@@ -804,7 +804,7 @@ fn status_is_honest_about_npx_availability() {
 
 /// A typo in `kind` must be rejected BEFORE any mutation. Regression: an unknown
 /// kind used to contribute nothing to the removal pass's "wanted" set, so the
-/// unit's existing placement looked stale and was swept — a one-character typo
+/// unit's existing placement looked stale and was swept, so a one-character typo
 /// deleted a working skill from the agent dir and sync still exited 0.
 #[test]
 fn unknown_kind_is_rejected_and_removes_nothing() {
@@ -854,8 +854,8 @@ fn unknown_kind_is_rejected_and_removes_nothing() {
 }
 
 /// A kind that IS known but unsupported by a particular agent stays a per-agent
-/// report (a legitimate limitation) — it must not become a hard error.
-/// --json must produce PARSEABLE stdout for every command — including `init` and
+/// report (a legitimate limitation); it must not become a hard error.
+/// --json must produce PARSEABLE stdout for every command, including `init` and
 /// `undo`, whose human progress lines previously leaked into stdout (making the
 /// output invalid JSON for scripts).
 #[test]
@@ -1170,7 +1170,7 @@ fn nothing_is_destroyed_without_a_backup() {
         &format!("path:{}", src.path().join("theta").display()),
     ]);
 
-    // a user's own skill that was never in any spec — must be left alone
+    // a user's own skill that was never in any spec; must be left alone
     make_skill(src.path(), "private-thing", "mine");
     let stray = src.path().join("private-thing");
     std::fs::rename(&stray, e.claude_skills().join("private-thing")).unwrap();
@@ -1265,7 +1265,7 @@ fn skid_marker_tracks_ownership() {
 /// Backups accumulate per CONTENT change, not per sync: re-syncing an
 /// already-converged placement (no-op) adds nothing; each distinct drifted state
 /// gets exactly one backup. This bounds growth to content churn, not to how often
-/// sync runs. (There is deliberately no auto-cleanup — backups are surfaced by
+/// sync runs. (There is deliberately no auto-cleanup; backups are surfaced by
 /// status and deleted by hand.)
 #[test]
 fn backups_are_bounded_by_content_changes() {
@@ -1509,7 +1509,7 @@ fn status_flags_corrupt_service_marker_and_fails_closed() {
 
 #[test]
 /// The `--dry-run` contract: the reported plan must be exactly what a real run
-/// does — it is a faithful preview, not decoration. We compare the dry-run plan
+/// does: it is a faithful preview, not decoration. We compare the dry-run plan
 /// against a real run's actual actions for the same starting state.
 fn dry_run_plan_matches_real_execution() {
     let e = TestEnv::new();
@@ -1543,7 +1543,7 @@ fn dry_run_plan_matches_real_execution() {
     assert!(stale.exists(), "plan must not sweep");
 
     // a real run from the same state performs the actions the plan advertised
-    // (the exact message wording isn't the contract — the outcome is)
+    // (the exact message wording isn't the contract; the outcome is)
     let real = e.skid_ok(&["sync"]);
     assert!(
         std::fs::read_to_string(e.claude_skills().join("iota").join("SKILL.md"))
@@ -1672,7 +1672,7 @@ fn opencode_placement() {
     assert!(!target.exists(), "rm removes the opencode copy");
 }
 
-/// Soundness property (spec.md §9): interleaved syncs converge — no data loss, no
+/// Soundness property (spec.md §9): interleaved syncs converge with no data loss, no
 /// garbage, deterministic end state. Individual syncs may fail transiently under the
 /// race (a concurrent rename); the final sync must succeed and the world must match
 /// the spec.
@@ -1716,7 +1716,7 @@ fn concurrent_syncs_converge() {
                 .unwrap()
         }));
     }
-    // individual syncs may fail under the race (concurrent rename) — that is
+    // individual syncs may fail under the race (concurrent rename); that is
     // documented; the loop below must recover
     for h in handles {
         let _ = h.join().unwrap().status;
@@ -1749,7 +1749,7 @@ fn concurrent_syncs_converge() {
         );
     }
     // EXACT convergence: among UNIT entries (not the .skid marker, not backups),
-    // the placement dir contains precisely the spec's units — no stray units
+    // the placement dir contains precisely the spec's units, with no stray units
     // leaked by racing markers, nothing swept that was still wanted. Backups
     // legitimately linger (the design only promises they're surfaced by status).
     let mut unit_names: Vec<String> = std::fs::read_dir(e.claude_skills())
@@ -1776,7 +1776,7 @@ fn concurrent_syncs_converge() {
         );
     }
     // nothing was destroyed: the tampered file survives in one or more backups
-    // (racing syncs may each back it up — the design says extra backups are harmless)
+    // (racing syncs may each back it up; the design says extra backups are harmless)
     let baks: Vec<String> = std::fs::read_dir(e.claude_skills())
         .unwrap()
         .flatten()
@@ -1785,7 +1785,7 @@ fn concurrent_syncs_converge() {
         .collect();
     assert!(!baks.is_empty(), "tampered copy preserved: {baks:?}");
     // under a race a backup may capture the already-converged fresh copy instead of
-    // the tampered one (the re-check narrows this but cannot eliminate it) — the
+    // the tampered one (the re-check narrows this but cannot eliminate it); the
     // soundness property is: the pre-sync tampered state survives in AT LEAST one
     // backup, and every backup holds one of the two legitimate states
     let mut saw_tampered = false;
@@ -1879,7 +1879,7 @@ fn concurrent_git_syncs_converge() {
 }
 
 /// soundness (spec.md §4, §7): status checks `command:` executables on PATH by
-/// searching PATH — it never executes anything (agents' servers stay untouched).
+/// searching PATH; it never executes anything (agents' servers stay untouched).
 #[test]
 fn command_service_path_check_never_executes() {
     let e = TestEnv::new();
@@ -2111,7 +2111,7 @@ fn no_placement_for_kind_is_reported() {
     std::fs::write(&file, "---\nname: x\ndescription: t\n---\n\nx\n").unwrap();
 
     e.skid_ok(&["init"]);
-    // opencode has no subagent placement — the unit must be reported, not silently dropped
+    // opencode has no subagent placement; the unit must be reported, not silently dropped
     let out = e.skid_ok(&[
         "add",
         &format!("path:{}", file.display()),
@@ -2178,7 +2178,7 @@ fn reasonix_placement() {
     assert!(!target.exists(), "rm removes the reasonix copy");
 }
 
-/// Soundness: one spec across the whole shipped facts table — every agent gets its
+/// Soundness: one spec across the whole shipped facts table; every agent gets its
 /// placements, nothing leaks across agents, status is clean.
 #[test]
 fn all_agents_matrix() {
@@ -2260,7 +2260,7 @@ fn all_agents_matrix() {
 }
 
 /// Soundness (spec.md §9): "a crash mid-sync is recovered by simply running sync
-/// again" — deterministically: seed a crashed state (dead-pid staging garbage in
+/// again", tested deterministically: seed a crashed state (dead-pid staging garbage in
 /// placement dirs and the cache, a stale marker tmp, a tampered placement) and
 /// assert one sync converges with no data loss.
 // pid-liveness sweeping is Unix-portable (`kill(pid, 0)`); non-Unix falls back to age.
@@ -2301,7 +2301,7 @@ fn crashed_sync_state_is_recovered() {
     e.skid_ok(&["sync"]);
 
     // stale staging is swept (moved into the backup namespace, never deleted). A
-    // *.skid-new-* entry may still be present ONLY as a *.skid-bak-* backup — never
+    // *.skid-new-* entry may still be present ONLY as a *.skid-bak-* backup, never
     // as live staging left in place.
     for dir in [skills.clone(), e.skid_home.path().join("cache")] {
         for entry in std::fs::read_dir(&dir).unwrap() {
@@ -2334,7 +2334,7 @@ fn crashed_sync_state_is_recovered() {
     assert_eq!(out.status.code(), Some(0), "clean after recovery");
 }
 
-/// Contract: "nothing is destroyed without a backup" holds absolutely — even for a
+/// Contract: "nothing is destroyed without a backup" holds absolutely, even for a
 /// user file that merely matches the staging shape (`notes.skid-new-<dead-pid>-12345`).
 /// It must survive as a backup, not be deleted.
 #[cfg(unix)]
@@ -2354,7 +2354,7 @@ fn sweep_backs_up_user_file_that_matches_staging_shape() {
 
     e.skid_ok(&["sync"]);
 
-    // the user data survives — as a backup, never deleted outright
+    // the user data survives as a backup, never deleted outright
     let preserved: Vec<String> = std::fs::read_dir(&skills)
         .unwrap()
         .flatten()
@@ -2417,7 +2417,7 @@ fn status_json_is_machine_readable() {
     assert!(value["error"].is_string(), "error shape: {value}");
 }
 
-/// A git subdir that reparents an entire TREE (not a file) — the dir case the
+/// A git subdir that reparents an entire TREE (not a file), the dir case the
 /// subagent file-unit test doesn't cover. Also exercises the pid-qualified
 /// staging tmp in checkout_content for the cold-cache concurrent case.
 #[test]
@@ -2459,7 +2459,7 @@ fn git_subdir_tree_reparent() {
     );
 
     // no stale staging left IN PLACE in cache (swept staging is moved aside, kept as
-    // a backup — never left as an active *.skid-new-* entry, never deleted)
+    // a backup, never left as an active *.skid-new-* entry, never deleted)
     for entry in std::fs::read_dir(e.skid_home.path().join("cache")).unwrap() {
         let name = entry.unwrap().file_name().to_string_lossy().into_owned();
         if name.contains(".skid-new") {
@@ -2550,7 +2550,7 @@ fn checkpoint_count(e: &TestEnv) -> usize {
         .unwrap_or(0)
 }
 
-/// Contract: skid's git fetches are strictly non-interactive — a credential /
+/// Contract: skid's git fetches are strictly non-interactive; a credential /
 /// SSH askpass helper must never be invoked, even when a remote is private or
 /// slow. We arm a recording askpass helper and a slow/terminated remote; the
 /// command must fail fast with a non-interactive error, not prompt or hang.
@@ -2621,10 +2621,10 @@ fn which_git() -> String {
 //
 // The spec is a file that arrives from a repo or a PR, so the parser is a trust
 // boundary. These drive malformed specs through the binary and assert it always
-// fails CLEANLY — never a panic (exit 101 / signal), never a hang. Deterministic
+// fails CLEANLY: never a panic (exit 101 / signal), never a hang. Deterministic
 // (fixed corpus + seeded generator), so failures reproduce exactly. No dependency.
 
-/// A tiny deterministic PRNG (xorshift64) — reproducible mutation seeds.
+/// A tiny deterministic PRNG (xorshift64) for reproducible mutation seeds.
 struct Rng(u64);
 
 impl Rng {
@@ -2654,7 +2654,7 @@ fn assert_clean_failure_or_success(e: &TestEnv, body: &[u8], label: &str) -> i32
             "[{label}] skid {args:?} PANICKED: {stderr}"
         );
         match out.status.code() {
-            // 0 ok, 1 error, 3 drift — a signal (None) or 101 (panic) is a bug
+            // 0 ok, 1 error, 3 drift; a signal (None) or 101 (panic) is a bug
             Some(0 | 1 | 3) => {}
             other => panic!("[{label}] skid {args:?} bad exit {other:?}: {stderr}"),
         }

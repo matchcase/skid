@@ -1,5 +1,5 @@
 //! Fetching: git CLI checkout of pinned SHAs, path: copy + tree hash, npm view.
-//! No HTTP client, no git library — the `git` CLI is the fetch primitive (arch §2).
+//! No HTTP client, no git library: the `git` CLI is the fetch primitive (arch §2).
 
 use anyhow::{Context, Result, bail};
 use sha2::{Digest, Sha256};
@@ -51,7 +51,7 @@ fn collect(dir: &Path, rel: &str, out: &mut Vec<(String, String)>) -> Result<()>
         };
         let ft = entry.file_type()?;
         if ft.is_dir() {
-            // an empty directory must still fingerprint — copy_dir preserves it, so
+            // an empty directory must still fingerprint; copy_dir preserves it, so
             // hash_tree must too (a tree differing only by an empty dir is different)
             if std::fs::read_dir(&path)?.next().is_none() {
                 out.push((r.clone(), "dir-empty".to_string()));
@@ -245,7 +245,7 @@ pub fn checkout_content(src: &ContentSource, revision: &str, dest: &Path) -> Res
         revision.as_ref(),
     ];
     git(checkout_args)?;
-    // the checkout is a derived tree — never carry the repo metadata into it
+    // the checkout is a derived tree; never carry the repo metadata into it
     let git_dir = dest.join(".git");
     if git_dir.exists() {
         fs_err::remove_dir_all(&git_dir)?;

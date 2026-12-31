@@ -102,10 +102,10 @@ version = "0.7.5"                          # pin recorded by add/update
 | agent | content placement | service declarations |
 |---|---|---|
 | claude-code | `~/.claude/skills/` · `~/.claude/agents/` (subagent) · `~/.claude/commands/` (command) | `~/.claude.json` (`mcpServers` key, non-destructive merge) |
-| opencode | `~/.config/opencode/skills/` | — (deferred) |
-| codex | `~/.codex/skills/` | — (deferred) |
-| reasonix | `~/.agents/skills/` (convention root) | — (deferred) |
-| generic | `SKID_GENERIC_DIRS` (colon-separated dirs) | — |
+| opencode | `~/.config/opencode/skills/` | none (deferred) |
+| codex | `~/.codex/skills/` | none (deferred) |
+| reasonix | `~/.agents/skills/` (convention root) | none (deferred) |
+| generic | `SKID_GENERIC_DIRS` (colon-separated dirs) | none |
 
 ## Safety
 
@@ -138,7 +138,7 @@ make install   # cargo install --path .
 ```
 
 Requirements: Rust 1.88+ (edition 2024), the `git` CLI, and `npm` for resolving `npx:`
-service versions. `git` is the only fetch primitive — there is no HTTP client in skid.
+service versions. `git` is the only fetch primitive; there is no HTTP client in skid.
 
 ## License
 

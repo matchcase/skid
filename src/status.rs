@@ -170,7 +170,7 @@ pub fn status(p: &EnvPaths, verify_services: bool) -> Result<(Vec<StatusRow>, bo
                         class: "marker".into(),
                         name: pl.dir.display().to_string(),
                         state: "drift".into(),
-                        note: "corrupt .skid marker — removals are disabled here; delete the marker and re-sync".into(),
+                        note: "corrupt .skid marker: removals are disabled here; delete the marker and re-sync".into(),
                     });
                 }
             }
@@ -182,7 +182,7 @@ pub fn status(p: &EnvPaths, verify_services: bool) -> Result<(Vec<StatusRow>, bo
                     class: "marker".into(),
                     name: path.display().to_string(),
                     state: "drift".into(),
-                    note: "corrupt service marker — service removals are disabled here; delete the marker and re-sync".into(),
+                    note: "corrupt service marker: service removals are disabled here; delete the marker and re-sync".into(),
                 });
             } else if path.exists()
                 && let Ok(bytes) = fs_err::read(path)
@@ -200,7 +200,7 @@ pub fn status(p: &EnvPaths, verify_services: bool) -> Result<(Vec<StatusRow>, bo
                             class: "service".into(),
                             name,
                             state: "drift".into(),
-                            note: "stale managed service still declared — run `skid sync`".into(),
+                            note: "stale managed service still declared; run `skid sync`".into(),
                         });
                     }
                 }
@@ -246,7 +246,7 @@ fn check_content(target: &Path, is_file: bool, unit: &Content, p: &EnvPaths) -> 
             if !path.exists() {
                 return (
                     "drift".into(),
-                    "source missing — fix the source or remove the entry".into(),
+                    "source missing; fix the source or remove the entry".into(),
                 );
             }
             match &unit.hash {
@@ -255,7 +255,7 @@ fn check_content(target: &Path, is_file: bool, unit: &Content, p: &EnvPaths) -> 
                     Ok(_) => {
                         return (
                             "drift".into(),
-                            "source changed since the pin — run `skid update <name>`".into(),
+                            "source changed since the pin; run `skid update <name>`".into(),
                         );
                     }
                     Err(_) => return ("drift".into(), "source unreadable".into()),
@@ -266,7 +266,7 @@ fn check_content(target: &Path, is_file: bool, unit: &Content, p: &EnvPaths) -> 
         _ => {
             // The cache is a drift reference only if it is INTACT: the pin marker
             // matches AND the content hash marker matches the current cache bytes.
-            // A pin-matching but corrupt cache is not a source — using it would
+            // A pin-matching but corrupt cache is not a source; using it would
             // false-flag a healthy placement (or hide a real one). Same integrity
             // model as the cache-fetch guard in the engine.
             let cache = p.home.join("cache").join(&unit.name);
@@ -294,13 +294,13 @@ fn check_content(target: &Path, is_file: bool, unit: &Content, p: &EnvPaths) -> 
     match reference {
         None => (
             "ok".into(),
-            "presence only — no local reference (run sync)".into(),
+            "presence only: no local reference (run sync)".into(),
         ),
         Some(ref_path) => match (hash_unit(target, is_file), fetch::hash_path(&ref_path)) {
             (Ok(a), Ok(b)) if a == b => ("ok".into(), String::new()),
             (Ok(_), Ok(_)) => (
                 "drift".into(),
-                "content differs from the source — run `skid sync`".into(),
+                "content differs from the source; run `skid sync`".into(),
             ),
             (Err(_), _) => ("drift".into(), "target unreadable".into()),
             _ => ("drift".into(), "source unreadable".into()),
@@ -341,7 +341,7 @@ fn check_service(
             Ok(Some(servers)) if !servers.contains_key(&svc.name) => (
                 "missing".into(),
                 format!(
-                    "service {} not declared in {} — run `skid sync`",
+                    "service {} not declared in {}; run `skid sync`",
                     svc.name,
                     path.display()
                 ),
@@ -349,20 +349,20 @@ fn check_service(
             Ok(None) => (
                 "missing".into(),
                 format!(
-                    "service {} not declared in {} — run `skid sync`",
+                    "service {} not declared in {}; run `skid sync`",
                     svc.name,
                     path.display()
                 ),
             ),
             Ok(Some(_)) => (
                 "drift".into(),
-                "declaration differs from the spec — run `skid sync`".into(),
+                "declaration differs from the spec; run `skid sync`".into(),
             ),
             Err(e) => ("drift".into(), format!("invalid declaration file: {e:#}")),
         },
         Err(_) => ("drift".into(), "unreadable".into()),
     };
-    // runtime prerequisite for command: services — the executable must be on PATH.
+    // runtime prerequisite for command: services (the executable must be on PATH).
     // This is a pure PATH search: nothing is ever executed (spec.md §4).
     if let Ok(ServiceSource::Command { bin }) = ServiceSource::parse(&svc.source)
         && !find_on_path(&bin)
@@ -370,12 +370,12 @@ fn check_service(
         return (
             "missing".into(),
             format!(
-                "executable {bin} not on PATH in this environment — install it or remove the service"
+                "executable {bin} not on PATH in this environment; install it or remove the service"
             ),
         );
     }
     // npx:/uvx: services launch from a package registry. By default status uses no
-    // network, so it CANNOT confirm that the pinned package is still resolvable —
+    // network, so it CANNOT confirm that the pinned package is still resolvable;
     // say so rather than implying the service is healthy.
     if file_state.0 == "ok" {
         match ServiceSource::parse(&svc.source) {
@@ -385,14 +385,14 @@ fn check_service(
                     return (
                         "ok".into(),
                         format!(
-                            "{pkg}@{pin} declared — availability unverified (status uses no network by default; pass --verify-services to check); agent launches it"
+                            "{pkg}@{pin} declared: availability unverified (status uses no network by default; pass --verify-services to check); agent launches it"
                         ),
                     );
                 }
                 let Some(v) = svc.version.as_deref() else {
                     return (
                         "ok".into(),
-                        format!("{pkg} is unpinned — run `skid update` to record a pin"),
+                        format!("{pkg} is unpinned; run `skid update` to record a pin"),
                     );
                 };
                 return match fetch::npm_view_spec(&format!("{pkg}@{v}")) {
@@ -402,12 +402,12 @@ fn check_service(
                     ),
                     Ok(got) => (
                         "drift".into(),
-                        format!("{pkg}@{v} resolved to {got} — re-check the pin"),
+                        format!("{pkg}@{v} resolved to {got}; re-check the pin"),
                     ),
                     Err(e) => (
                         "missing".into(),
                         format!(
-                            "{pkg}@{v} is NOT resolvable ({e:#}) — the version may be yanked, or the registry is unreachable"
+                            "{pkg}@{v} is NOT resolvable ({e:#}); the version may be yanked, or the registry is unreachable"
                         ),
                     ),
                 };
@@ -421,14 +421,14 @@ fn check_service(
                     return (
                         "ok".into(),
                         format!(
-                            "{label} declared — availability unverified (status uses no network by default); agent launches it"
+                            "{label} declared: availability unverified (status uses no network by default); agent launches it"
                         ),
                     );
                 }
                 return (
                     "ok".into(),
                     format!(
-                        "{label} declared — uvx registry verification not implemented in v1; agent launches it"
+                        "{label} declared: uvx registry verification not implemented in v1; agent launches it"
                     ),
                 );
             }
@@ -438,7 +438,7 @@ fn check_service(
     file_state
 }
 
-/// PATH search for an executable — read-only, never runs anything.
+/// Read-only PATH search for an executable; never runs anything.
 fn find_on_path(bin: &str) -> bool {
     let Some(path) = std::env::var_os("PATH") else {
         return false;
@@ -505,7 +505,7 @@ fn scan_for_backups(dir: &Path, prefix: Option<&str>, out: &mut Vec<(String, Str
         if name.contains(".skid-bak-") {
             out.push((
                 name,
-                "pre-sync backup — never auto-deleted; delete by hand".into(),
+                "pre-sync backup: never auto-deleted; delete by hand".into(),
             ));
         }
     }
